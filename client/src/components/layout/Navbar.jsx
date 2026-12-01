@@ -26,7 +26,7 @@ export default function Navbar() {
 
   return (
     <header className="border-b border-gray-400">
-      <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+      <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-6">
         <div className="flex items-center gap-6">
           <Link to="/dashboard" className="font-bold text-lg">
             SmartBudget

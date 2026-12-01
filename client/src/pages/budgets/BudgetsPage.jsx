@@ -105,7 +105,7 @@ export default function BudgetsPage() {
                 <th className="p-3 font-normal">Buget</th>
                 <th className="font-normal">Categorii</th>
                 <th className="font-normal">Perioadă</th>
-                <th className="font-normal w-64">Progres</th>
+                <th className="font-normal w-64 pr-4">Progres</th>
                 <th className="font-normal">Stare</th>
                 <th className="font-normal text-right p-3">Acțiuni</th>
               </tr>
@@ -121,7 +121,7 @@ export default function BudgetsPage() {
                     <td className="p-3">{b.name}</td>
                     <td>{(b.categories || []).map((c) => c.name).join(', ')}</td>
                     <td>{formatDateRange(b.startDate, b.endDate)}</td>
-                    <td>
+                    <td className="pr-4">
                       <div className="flex justify-between text-xs mb-1">
                         <span>
                           {formatNumber(b.spent)} / {formatLei(b.limitAmount)}
