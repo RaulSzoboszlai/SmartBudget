@@ -5,8 +5,10 @@ import { assertUsableCategories } from './categories.js';
 const NOT_FOUND = 'Tranzacția nu a fost găsită.';
 
 const BASE_SELECT = `
-  SELECT t.id, t.type, t.amount, t.date, t.description, t.profile_id
-  FROM transactions t`;
+  SELECT t.id, t.type, t.amount, t.date, t.description, t.profile_id,
+         rp.frequency, rp.next_due_date
+  FROM transactions t
+  LEFT JOIN recurring_payments rp ON rp.id = t.recurring_id`;
 
 /** Al doilea query: categoriile tuturor tranzacțiilor, grupate în JS (fără funcții JSON în SQL). */
 async function attachCategories(rows, conn = pool) {
@@ -31,7 +33,7 @@ async function attachCategories(rows, conn = pool) {
     date: r.date,
     description: r.description ?? '',
     categories: byTx.get(r.id) || [],
-    recurring: null,
+    recurring: r.frequency ? { frequency: r.frequency, nextDueDate: r.next_due_date } : null,
     profileId: r.profile_id,
   }));
 }
@@ -127,15 +129,26 @@ async function insertCategoryLinks(conn, transactionId, categoryIds) {
   ]);
 }
 
-/** POST: tranzacția și categoriile ei, într-o singură tranzacție SQL. */
+async function insertRecurring(conn, userId, data) {
+  const [res] = await conn.query(
+    `INSERT INTO recurring_payments (user_id, description, amount, frequency, next_due_date, is_active)
+     VALUES (?, ?, ?, ?, ?, 1)`,
+    [userId, data.description, data.amount, data.recurring.frequency, data.recurring.nextDueDate]
+  );
+  return res.insertId;
+}
+
+/** POST: plata recurentă (opțional), tranzacția și categoriile, totul într-o tranzacție SQL. */
 export async function create(userId, data) {
   return withTransaction(async (conn) => {
     await assertReferences(conn, userId, data);
 
+    const recurringId = data.recurring ? await insertRecurring(conn, userId, data) : null;
+
     const [res] = await conn.query(
-      `INSERT INTO transactions (user_id, profile_id, type, amount, date, description)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [userId, data.profileId, data.type, data.amount, data.date, data.description]
+      `INSERT INTO transactions (user_id, profile_id, recurring_id, type, amount, date, description)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [userId, data.profileId, recurringId, data.type, data.amount, data.date, data.description]
     );
     await insertCategoryLinks(conn, res.insertId, data.categoryIds);
 
@@ -143,22 +156,45 @@ export async function create(userId, data) {
   });
 }
 
-/** PUT: actualizează tranzacția și înlocuiește categoriile, într-o tranzacție SQL. */
+/** PUT: actualizează tranzacția, înlocuiește categoriile și sincronizează recurența. */
 export async function update(userId, id, data) {
   return withTransaction(async (conn) => {
-    const [rows] = await conn.query('SELECT id FROM transactions WHERE id = ? AND user_id = ? FOR UPDATE', [
-      id,
-      userId,
-    ]);
+    const [rows] = await conn.query(
+      'SELECT id, recurring_id FROM transactions WHERE id = ? AND user_id = ? FOR UPDATE',
+      [id, userId]
+    );
     if (rows.length === 0) throw new ApiError(404, NOT_FOUND);
+    let recurringId = rows[0].recurring_id;
 
     await assertReferences(conn, userId, data);
 
+    if (data.recurring && recurringId) {
+      await conn.query(
+        `UPDATE recurring_payments
+         SET description = ?, amount = ?, frequency = ?, next_due_date = ?
+         WHERE id = ? AND user_id = ?`,
+        [
+          data.description,
+          data.amount,
+          data.recurring.frequency,
+          data.recurring.nextDueDate,
+          recurringId,
+          userId,
+        ]
+      );
+    } else if (data.recurring) {
+      recurringId = await insertRecurring(conn, userId, data);
+    } else if (recurringId) {
+      // Recurența a fost scoasă: ștergem plata recurentă (FK-ul pune NULL în tranzacțiile legate).
+      await conn.query('DELETE FROM recurring_payments WHERE id = ? AND user_id = ?', [recurringId, userId]);
+      recurringId = null;
+    }
+
     await conn.query(
       `UPDATE transactions
-       SET type = ?, amount = ?, date = ?, description = ?, profile_id = ?
+       SET type = ?, amount = ?, date = ?, description = ?, profile_id = ?, recurring_id = ?
        WHERE id = ? AND user_id = ?`,
-      [data.type, data.amount, data.date, data.description, data.profileId, id, userId]
+      [data.type, data.amount, data.date, data.description, data.profileId, recurringId, id, userId]
     );
 
     await conn.query('DELETE FROM transaction_categories WHERE transaction_id = ?', [id]);
@@ -168,8 +204,29 @@ export async function update(userId, id, data) {
   });
 }
 
-/** DELETE: categoriile tranzacției se șterg prin ON DELETE CASCADE. */
+/** DELETE: șterge tranzacția; plata recurentă rămâne doar dacă mai e folosită de alte tranzacții. */
 export async function remove(userId, id) {
-  const [res] = await pool.query('DELETE FROM transactions WHERE id = ? AND user_id = ?', [id, userId]);
-  if (res.affectedRows === 0) throw new ApiError(404, NOT_FOUND);
+  await withTransaction(async (conn) => {
+    const [rows] = await conn.query(
+      'SELECT recurring_id FROM transactions WHERE id = ? AND user_id = ? FOR UPDATE',
+      [id, userId]
+    );
+    if (rows.length === 0) throw new ApiError(404, NOT_FOUND);
+    const recurringId = rows[0].recurring_id;
+
+    await conn.query('DELETE FROM transactions WHERE id = ? AND user_id = ?', [id, userId]);
+
+    if (recurringId) {
+      const [[{ remaining }]] = await conn.query(
+        'SELECT COUNT(*) AS remaining FROM transactions WHERE recurring_id = ?',
+        [recurringId]
+      );
+      if (remaining === 0) {
+        await conn.query('DELETE FROM recurring_payments WHERE id = ? AND user_id = ?', [
+          recurringId,
+          userId,
+        ]);
+      }
+    }
+  });
 }

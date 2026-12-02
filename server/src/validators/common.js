@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isValidISODate } from '../utils/dates.js';
 
 export const TYPES = ['income', 'expense'];
+export const FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly'];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

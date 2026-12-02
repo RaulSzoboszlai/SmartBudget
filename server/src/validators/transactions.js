@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  FREQUENCIES,
   TYPES,
   categoryIds,
   id,
@@ -8,6 +9,14 @@ import {
   optionalQuery,
   txType,
 } from './common.js';
+
+const recurring = z.object(
+  {
+    frequency: z.enum(FREQUENCIES, { error: 'Frecvența nu este validă.' }),
+    nextDueDate: isoDate('Data următoarei plăți nu este validă.'),
+  },
+  { error: 'Recurența nu este validă.' }
+);
 
 export const transactionSchema = z
   .object({
@@ -25,12 +34,17 @@ export const transactionSchema = z
       .nullish()
       .transform((v) => (v ? v : null)),
     categoryIds,
+    recurring: recurring.nullish().transform((v) => v ?? null),
     profileId: z
       .number({ error: 'Profilul nu este valid.' })
       .int('Profilul nu este valid.')
       .positive('Profilul nu este valid.')
       .nullish()
       .transform((v) => v ?? null),
+  })
+  .refine((d) => !d.recurring || d.recurring.nextDueDate > d.date, {
+    message: 'Următoarea plată trebuie să fie după data tranzacției.',
+    path: ['recurring', 'nextDueDate'],
   });
 
 const amountFilter = (label) =>
