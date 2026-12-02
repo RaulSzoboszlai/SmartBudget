@@ -105,6 +105,16 @@ export async function recent(userId, limit) {
   return attachCategories(rows);
 }
 
+/** Tranzacțiile din interval (fără profiluri), crescător, pentru exportul CSV. */
+export async function inRange(userId, from, to) {
+  const [rows] = await pool.query(
+    `${BASE_SELECT} WHERE t.user_id = ? AND t.profile_id IS NULL AND t.date BETWEEN ? AND ?
+     ORDER BY t.date ASC, t.id ASC`,
+    [userId, from, to]
+  );
+  return attachCategories(rows);
+}
+
 export async function getById(userId, id, conn = pool) {
   const [rows] = await conn.query(`${BASE_SELECT} WHERE t.id = ? AND t.user_id = ?`, [id, userId]);
   if (rows.length === 0) throw new ApiError(404, NOT_FOUND);
