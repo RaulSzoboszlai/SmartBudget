@@ -104,7 +104,7 @@ Content-Type: application/json
 
 { "name": "Food", "type": "expense" }
 
-### Ștergere categorie folosită în tranzacții ("Cursuri" a userului demo) -> 409
+### Ștergere categorie folosită în tranzacții/bugete ("Cursuri" a userului demo) -> 409
 DELETE {{api}}/categories/12
 Authorization: Bearer {{token}}
 
@@ -132,7 +132,7 @@ Authorization: Bearer {{token}}
 GET {{api}}/transactions/40
 Authorization: Bearer {{token}}
 
-### Tranzacție nouă cu 2 categorii -> 201
+### Tranzacție nouă cu 2 categorii și recurență -> 201
 POST {{api}}/transactions
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -143,7 +143,7 @@ Content-Type: application/json
   "date": "2026-12-02",
   "description": "Netflix + Spotify",
   "categoryIds": [3, 5],
-  "recurring": null,
+  "recurring": { "frequency": "monthly", "nextDueDate": "2027-01-02" },
   "profileId": null
 }
 
@@ -161,7 +161,7 @@ Content-Type: application/json
 
 { "type": "expense", "amount": 10, "date": "2026-12-02", "categoryIds": [9999], "recurring": null }
 
-### Modificare: o singură categorie -> 200
+### Modificare: o singură categorie, fără recurență (plata recurentă se șterge) -> 200
 PUT {{api}}/transactions/65
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -178,6 +178,75 @@ Content-Type: application/json
 
 ### Ștergere -> 204
 DELETE {{api}}/transactions/65
+Authorization: Bearer {{token}}
+
+###############################################################################
+# BUGETE
+###############################################################################
+
+### Lista, cu spent / percent / status
+GET {{api}}/budgets
+Authorization: Bearer {{token}}
+
+### Un buget
+GET {{api}}/budgets/1
+Authorization: Bearer {{token}}
+
+### Buget nou -> 201
+POST {{api}}/budgets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Sănătate decembrie",
+  "limitAmount": 300,
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-31",
+  "categoryIds": [7]
+}
+
+### Validare: limită 0 și startDate > endDate -> 400 fields.limitAmount + fields.endDate
+POST {{api}}/budgets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Test", "limitAmount": 0, "startDate": "2026-12-31", "endDate": "2026-12-01", "categoryIds": [7] }
+
+### Modificare -> 200 (recalculează spent/status)
+PUT {{api}}/budgets/9
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Sănătate + Haine",
+  "limitAmount": 500,
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-31",
+  "categoryIds": [7, 8]
+}
+
+### Ștergere -> 204
+DELETE {{api}}/budgets/9
+Authorization: Bearer {{token}}
+
+###############################################################################
+# DASHBOARD, STATISTICI, EXPORT
+###############################################################################
+
+### Dashboard: sold, luna curentă, bugete, alerte, ultimele 5 tranzacții
+GET {{api}}/dashboard
+Authorization: Bearer {{token}}
+
+### Statistici pe interval
+GET {{api}}/stats?from=2026-12-01&to=2026-12-31
+Authorization: Bearer {{token}}
+
+### Statistici: from > to -> 400
+GET {{api}}/stats?from=2026-12-31&to=2026-12-01
+Authorization: Bearer {{token}}
+
+### Export CSV (BOM UTF-8, se deschide corect în Excel)
+GET {{api}}/export/csv?from=2026-12-01&to=2026-12-31
 Authorization: Bearer {{token}}
 
 ### Rută inexistentă -> 404 în formatul standard
