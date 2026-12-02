@@ -1,0 +1,184 @@
+### SmartBudget API: exemple de cereri
+### VS Code: extensia "REST Client" (humao.rest-client) -> "Send Request" deasupra fiecărei cereri.
+### Pornește întâi: npm run db:init && npm run dev
+### Rulează "login" o dată: token-ul se preia automat în restul cererilor.
+
+@api = http://localhost:5000/api
+@token = {{login.response.body.token}}
+
+###############################################################################
+# AUTH
+###############################################################################
+
+### Înregistrare -> 201 { message, email }. Codul apare în consola serverului: [DEV] Cod verificare pentru ...
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "email": "student@example.com", "password": "parola123" }
+
+### Înregistrare: date invalide -> 400 fields.email + fields.password
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "email": "nu-e-email", "password": "123" }
+
+### Înregistrare: email deja verificat -> 409 fields.email
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "email": "demo@smartbudget.ro", "password": "parola123" }
+
+### Verificare cod -> 200 { token, user }. Înlocuiește codul cu cel din consolă.
+POST {{api}}/auth/verify
+Content-Type: application/json
+
+{ "email": "student@example.com", "code": "123456" }
+
+### Verificare: cod greșit sau expirat -> 400 fields.code
+POST {{api}}/auth/verify
+Content-Type: application/json
+
+{ "email": "student@example.com", "code": "000000" }
+
+### Retrimite codul -> 200 (sau 429 dacă au trecut mai puțin de 60 de secunde de la ultimul cod)
+POST {{api}}/auth/resend-code
+Content-Type: application/json
+
+{ "email": "student@example.com" }
+
+### Login cont demo -> 200 { token, user }
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "demo@smartbudget.ro", "password": "parola123" }
+
+### Login: parolă greșită -> 401
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "demo@smartbudget.ro", "password": "gresita" }
+
+### Login: cont neverificat -> 403 (după register, fără verify)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "student@example.com", "password": "parola123" }
+
+###############################################################################
+# CATEGORII
+###############################################################################
+
+### Fără token -> 401
+GET {{api}}/categories
+
+### Lista: predefinite + custom (isCustom)
+GET {{api}}/categories
+Authorization: Bearer {{token}}
+
+### Categorie nouă -> 201
+POST {{api}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Abonamente", "type": "expense" }
+
+### Duplicat (fără să conteze literele mari/mici, inclusiv față de predefinite) -> 409 fields.name
+POST {{api}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "mâncare", "type": "expense" }
+
+### Modificare categorie custom -> 200 (pune id-ul categoriei create mai sus)
+PUT {{api}}/categories/14
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Abonamente lunare", "type": "expense" }
+
+### Modificare categorie predefinită -> 403
+PUT {{api}}/categories/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Food", "type": "expense" }
+
+### Ștergere categorie folosită în tranzacții ("Cursuri" a userului demo) -> 409
+DELETE {{api}}/categories/12
+Authorization: Bearer {{token}}
+
+### Ștergere categorie custom nefolosită -> 204
+DELETE {{api}}/categories/14
+Authorization: Bearer {{token}}
+
+###############################################################################
+# TRANZACȚII
+###############################################################################
+
+### Lista cu filtre -> { items, summary }
+GET {{api}}/transactions?search=cump&type=expense&categoryId=1&minAmount=100&maxAmount=500
+Authorization: Bearer {{token}}
+
+### Toate tranzacțiile
+GET {{api}}/transactions
+Authorization: Bearer {{token}}
+
+### O tranzacție
+GET {{api}}/transactions/1
+Authorization: Bearer {{token}}
+
+### Tranzacția altui user (id-urile 33-64 sunt ale adminului) -> 404
+GET {{api}}/transactions/40
+Authorization: Bearer {{token}}
+
+### Tranzacție nouă cu 2 categorii -> 201
+POST {{api}}/transactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "type": "expense",
+  "amount": 49.99,
+  "date": "2026-12-02",
+  "description": "Netflix + Spotify",
+  "categoryIds": [3, 5],
+  "recurring": null,
+  "profileId": null
+}
+
+### Validare: sumă 0, fără categorii, dată invalidă -> 400 fields.amount/categoryIds/date
+POST {{api}}/transactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "type": "expense", "amount": 0, "date": "2026-02-30", "categoryIds": [], "recurring": null }
+
+### Categorie inexistentă sau a altui user -> 400 fields.categoryIds
+POST {{api}}/transactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "type": "expense", "amount": 10, "date": "2026-12-02", "categoryIds": [9999], "recurring": null }
+
+### Modificare: o singură categorie -> 200
+PUT {{api}}/transactions/65
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "type": "expense",
+  "amount": 55,
+  "date": "2026-12-02",
+  "description": "Netflix",
+  "categoryIds": [3],
+  "recurring": null,
+  "profileId": null
+}
+
+### Ștergere -> 204
+DELETE {{api}}/transactions/65
+Authorization: Bearer {{token}}
+
+### Rută inexistentă -> 404 în formatul standard
+GET {{api}}/nu-exista
