@@ -2,6 +2,10 @@
 -- Rulată de `npm run db:init`, care reface baza de la zero.
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS goal_contributions;
+DROP TABLE IF EXISTS goals;
+DROP TABLE IF EXISTS budget_categories;
+DROP TABLE IF EXISTS budgets;
 DROP TABLE IF EXISTS transaction_categories;
 DROP TABLE IF EXISTS transactions;
 DROP TABLE IF EXISTS recurring_payments;
@@ -103,4 +107,49 @@ CREATE TABLE transaction_categories (
   KEY idx_tc_category (category_id),
   CONSTRAINT fk_tc_transaction FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE CASCADE,
   CONSTRAINT fk_tc_category FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE budgets (
+  id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id      INT UNSIGNED NOT NULL,
+  name         VARCHAR(50) NOT NULL,
+  limit_amount DECIMAL(12,2) NOT NULL,
+  start_date   DATE NOT NULL,
+  end_date     DATE NOT NULL,
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_budgets_user_dates (user_id, start_date, end_date),
+  CONSTRAINT fk_budgets_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE budget_categories (
+  budget_id   INT UNSIGNED NOT NULL,
+  category_id INT UNSIGNED NOT NULL,
+  PRIMARY KEY (budget_id, category_id),
+  KEY idx_bc_category (category_id),
+  CONSTRAINT fk_bc_budget FOREIGN KEY (budget_id) REFERENCES budgets (id) ON DELETE CASCADE,
+  CONSTRAINT fk_bc_category FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE goals (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id       INT UNSIGNED NOT NULL,
+  name          VARCHAR(100) NOT NULL,
+  target_amount DECIMAL(12,2) NOT NULL,
+  deadline      DATE NULL,
+  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_goals_user (user_id),
+  CONSTRAINT fk_goals_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE goal_contributions (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  goal_id    INT UNSIGNED NOT NULL,
+  amount     DECIMAL(12,2) NOT NULL,
+  date       DATE NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_contributions_goal (goal_id),
+  CONSTRAINT fk_contributions_goal FOREIGN KEY (goal_id) REFERENCES goals (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

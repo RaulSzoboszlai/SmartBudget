@@ -4,18 +4,18 @@
 
 | Fișier | Ecran | Legat de |
 |---|---|---|
-| [01-signup.html](01-signup.html) | Sign Up + cod de verificare | UC1 |
-| [02-login.html](02-login.html) | Login | FR4 |
-| [03-dashboard.html](03-dashboard.html) | Dashboard | FR18-FR20 |
-| [04-tranzactii.html](04-tranzactii.html) | Listă tranzacții | FR7 |
-| [05-tranzactie-noua.html](05-tranzactie-noua.html) | Tranzacție nouă / editare | UC2 |
-| [06-bugete.html](06-bugete.html) | Listă bugete | UC3 |
-| [06b-buget-nou.html](06b-buget-nou.html) | Buget nou / editare | UC3 |
-| [07-goals.html](07-goals.html) | Goals (formulare pe aceeași pagină) | FR16-FR17 |
-| [08-recurente.html](08-recurente.html) | Plăți recurente | FR11-FR12 |
-| [09-statistici.html](09-statistici.html) | Statistici + export CSV | UC4 |
-| [10-profiluri.html](10-profiluri.html) | Profiluri (opțional) | FR26-FR27 |
-| [11-admin.html](11-admin.html) | Panou admin | FR24-FR25 |
+| [01-signup.png](img/01-signup.png) / [01-signup-code.png](img/01-signup-code.png) | Sign Up + cod de verificare | UC1 |
+| [02-login.png](img/02-login.png) | Login | FR4 |
+| [03-dashboard.png](img/03-dashboard.png) | Dashboard | FR18-FR20 |
+| [04-tranzactii.png](img/04-tranzactii.png) | Listă tranzacții | FR7 |
+| [05-tranzactie-noua.png](img/05-tranzactie-noua.png) | Tranzacție nouă / editare | UC2 |
+| [06-bugete.png](img/06-bugete.png) | Listă bugete | UC3 |
+| [07-buget-nou.png](img/07-buget-nou.png) | Buget nou / editare | UC3 |
+| [08-goals.png](img/08-goals.png) | Goals (formulare pe aceeași pagină) | FR16-FR17 |
+| [09-recurente.png](img/09-recurente.png) | Plăți recurente | FR11-FR12 |
+| [10-statistici.png](img/10-statistici.png) | Statistici + export CSV | UC4 |
+| [11-profiluri.png](img/11-profiluri.png) | Profiluri (opțional) | FR26-FR27 |
+| [12-admin.png](img/12-admin.png) | Panou admin | FR24-FR25 |
 
 Formularele mari (tranzacție, buget) sunt pe pagină separată. Cele mici (goal, plată recurentă, profil, categorie admin) sunt pe aceeași pagină. Ștergerea deschide peste tot un dialog „Sigur ștergi?".
 
