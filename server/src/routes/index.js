@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authRoutes from './auth.js';
+import budgetRoutes from './budgets.js';
 import categoryRoutes from './categories.js';
 import transactionRoutes from './transactions.js';
 
@@ -10,5 +11,6 @@ router.get('/health', (req, res) => res.json({ status: 'ok' }));
 router.use('/auth', authRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/transactions', transactionRoutes);
+router.use('/budgets', budgetRoutes);
 
 export default router;

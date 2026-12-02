@@ -44,8 +44,9 @@ async function findOwnCustom(userId, id) {
 
 async function isInUse(id) {
   const [rows] = await pool.query(
-    'SELECT EXISTS(SELECT 1 FROM transaction_categories WHERE category_id = ?) AS used',
-    [id]
+    `SELECT EXISTS(SELECT 1 FROM transaction_categories WHERE category_id = ?)
+         OR EXISTS(SELECT 1 FROM budget_categories WHERE category_id = ?) AS used`,
+    [id, id]
   );
   return Boolean(rows[0].used);
 }
@@ -64,9 +65,9 @@ export async function update(userId, id, { name, type }) {
   const cat = await findOwnCustom(userId, id);
   await assertUniqueName(userId, name, id);
 
-  // Schimbarea tipului ar lăsa tranzacțiile existente cu o categorie de alt tip.
+  // Schimbarea tipului ar lăsa tranzacțiile/bugetele existente cu o categorie de alt tip.
   if (type !== cat.type && (await isInUse(id))) {
-    throw new ApiError(409, 'Tipul nu poate fi schimbat: categoria este folosită în tranzacții.');
+    throw new ApiError(409, 'Tipul nu poate fi schimbat: categoria este folosită în tranzacții sau bugete.');
   }
 
   await pool.query('UPDATE categories SET name = ?, type = ? WHERE id = ? AND user_id = ?', [
@@ -81,7 +82,7 @@ export async function update(userId, id, { name, type }) {
 export async function remove(userId, id) {
   await findOwnCustom(userId, id);
   if (await isInUse(id)) {
-    throw new ApiError(409, 'Categoria este folosită în tranzacții.');
+    throw new ApiError(409, 'Categoria este folosită în tranzacții sau bugete.');
   }
   await pool.query('DELETE FROM categories WHERE id = ? AND user_id = ?', [id, userId]);
 }
