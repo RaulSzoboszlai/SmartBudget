@@ -95,6 +95,16 @@ export async function list(userId, filters = {}) {
   return { items: await attachCategories(rows), summary };
 }
 
+/** Ultimele `limit` tranzacții (fără cele din profiluri), pentru dashboard. */
+export async function recent(userId, limit) {
+  const [rows] = await pool.query(
+    `${BASE_SELECT} WHERE t.user_id = ? AND t.profile_id IS NULL
+     ORDER BY t.date DESC, t.id DESC LIMIT ?`,
+    [userId, limit]
+  );
+  return attachCategories(rows);
+}
+
 export async function getById(userId, id, conn = pool) {
   const [rows] = await conn.query(`${BASE_SELECT} WHERE t.id = ? AND t.user_id = ?`, [id, userId]);
   if (rows.length === 0) throw new ApiError(404, NOT_FOUND);
