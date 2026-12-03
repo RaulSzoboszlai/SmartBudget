@@ -4,9 +4,17 @@
 
 Testarea a acoperit prototipul complet (frontend React + backend Express + bază de date MySQL), rulat local cu `VITE_USE_MOCK=false`:
 
-- **API REST (`http://localhost:5000/api`):** 34 de verificări HTTP directe (rute Auth, Categorii, Tranzacții, Bugete, Dashboard, Statistici, Export CSV + cazuri de eroare `400`/`401`/`403`/`404`/`409`).
+- **API REST (`http://localhost:5000/api`):** suită automată de 29 de teste de integrare în [server/tests/api.test.js](../server/tests/api.test.js) (cu `node:test`, rulată prin `npm test`), acoperind Health, Auth, Categorii, Tranzacții, Bugete, Dashboard, Statistici, Export CSV și cazuri de eroare `400`/`401`/`403`/`404`/`409`.
 - **UI end-to-end (`http://localhost:5173`):** parcurgerea completă în browser a fluxurilor UC1–UC4, validări în formulare, persistență după refresh (`F5`) și verificarea paginilor în mod previzualizare.
 - **Mediu:** Windows, Node.js `v24.11.0`, MySQL `8.0.44`, Chromium (browser integrat).
+
+### Rulare teste automate API
+
+```bash
+npm test
+```
+
+Suita reinițializează baza cu `schema.sql` + `seed.js` înainte și după rulare, pornește aplicația Express pe un port liber și verifică toate cele 6 module (29 teste, ~3 secunde).
 
 ## 2. Date de probă (`server/src/db/seed.js`)
 
@@ -47,11 +55,11 @@ Baza a fost inițializată curat cu `npm run db:init --prefix server`:
 
 ## 4. Erori identificate și rezolvate
 
-Nu au fost identificate erori blocante în aplicație în timpul testării API și UI; toate cele 34 de verificări API și cele 6 fluxuri end-to-end din browser au trecut fără erori în consola JS.
+- Nu au fost identificate erori blocante în aplicație în timpul testării API și UI; toate cele 29 de teste automate API și cele 6 fluxuri end-to-end din browser au trecut fără erori în consola JS.
 
 ## 5. Limitări cunoscute ale prototipului
 
 - Paginile **Goals** (`/goals`), **Plăți recurente** (`/recurring`), **Profiluri** (`/profiles`) și **Admin** (`/admin`) sunt momentan în mod previzualizare (UI static, fără rute backend conectate).
 - Opțiunea de recurență de la adăugarea unei tranzacții salvează înregistrarea în `recurring_payments`, dar job-ul automat (`node-cron`) care generează tranzacțiile la scadență intră în etapa finală.
 - Fără credențiale SMTP configurate în `server/.env`, codul de verificare la înregistrare se afișează doar în consola serverului.
-- Testarea din această etapă este manuală și asistată prin scripturi ad-hoc; nu există încă o suită de teste automate (Jest/Vitest) în repository.
+- Testele API sunt automatizate (`npm test` cu `node:test`), dar testarea UI end-to-end din browser rămâne manuală/asistată (fără suită Playwright/Cypress în această etapă).
